@@ -1,0 +1,77 @@
+<!doctype html>
+  <html lang="fr">
+  <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenSky — prototype d’interface</title>
+<style>
+:root { color-scheme: dark; font-family: "Segoe UI", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; color: #f4f5f7; background: #202329; }
+.desktop { min-height: 100vh; padding: 160px 12vw 90px; background: radial-gradient(circle at 50% 10%, #354554, transparent 55%), #202329; }
+.window { max-width: 800px; margin: auto; overflow: hidden; border: 1px solid #58606b; border-radius: 14px; background: #2b3038; box-shadow: 0 20px 60px #0007; }
+.titlebar { padding: 14px 18px; border-bottom: 1px solid #454d57; color: #b7c3ce; font-size: 13px; }
+.content { padding: 28px; color: #cbd2d8; }
+.content h1 { margin: 0 0 12px; font-size: 24px; color: #f5f7f9; }
+.content p { max-width: 58ch; line-height: 1.6; }
+.assistant { position: fixed; z-index: 2; top: 10px; left: 50%; transform: translateX(-50%); width: min(400px, calc(100vw - 32px)); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.bloom { width: 52px; height: 52px; padding: 0; border: 0; background: transparent; cursor: pointer; filter: drop-shadow(0 3px 7px #0009); }
+.bloom svg { display: block; width: 100%; height: 100%; }
+.composer { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 7px 6px 17px; border: 1px solid #666b73; border-radius: 28px; background: #242629f2; box-shadow: 0 6px 24px #0009; }
+.composer[hidden] { display: none; }
+.composer input { flex: 1; min-width: 0; border: 0; outline: 0; color: #fff; background: transparent; font: inherit; font-size: 14px; }
+.composer input::placeholder { color: #b6bbc0; opacity: 1; }
+  .round { display: grid; place-items: center; width: 33px; height: 33px; flex: none; border: 0; border-radius: 50%; color: #f3f4f5; background: #45484d; cursor: pointer; }
+.round:hover { background: #5d6268; }
+.round[aria-pressed="true"] { background: #2b8bcc; }
+.round svg { width: 17px; height: 17px; }
+.status { max-width: 95%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 12px; border: 1px solid #6a6d70; border-radius: 999px; background: #393b3eea; color: #f3f3f3; box-shadow: 0 3px 15px #0006; font-size: 12px; }
+button:focus-visible, input:focus-visible { outline: 2px solid #9ad9ff; outline-offset: 3px; }
+.note { max-width: 800px; margin: 20px auto 0; color: #bec8d1; font-size: 13px; line-height: 1.5; }
+@media (prefers-reduced-motion: no-preference) { .bloom { transition: transform .2s ease; } .bloom:hover { transform: scale(1.06); } }
+</style>
+  </head>
+  <body>
+  <main class="desktop">
+  <div class="window" aria-hidden="true">
+  <div class="titlebar">● &nbsp; ● &nbsp; ● &nbsp; Bureau</div>
+<div class="content"><h1>Votre espace de travail</h1><p>Une interface flottante reste disponible pendant que vous travaillez.</p><p>Essayez la fleur, le champ et les boutons ci-dessus.</p></div>
+  </div>
+  <p class="note">Prototype visuel autonome inspiré de Skydive : aucune connexion à OpenSky, aucun contrôle du bureau et aucun accès au microphone.</p>
+</main>
+<section class="assistant" aria-label="Aperçu de l’assistant">
+<button class="bloom" id="bloom" type="button" aria-controls="composer" aria-expanded="true" aria-label="Afficher ou masquer la barre">
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+  <defs><radialGradient id="petal" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#c9edff"/><stop offset=".45" stop-color="#67beef"/><stop offset="1" stop-color="#1683ca"/></radialGradient></defs>
+  <g fill="url(#petal)" stroke="#c4e9ff" stroke-opacity=".65" stroke-width="1.2">
+  <ellipse cx="32" cy="16" rx="14" ry="12"/>
+  <ellipse cx="19" cy="25" rx="14" ry="12" transform="rotate(-35 19 25)"/>
+  <ellipse cx="45" cy="25" rx="14" ry="12" transform="rotate(35 45 25)"/>
+  <ellipse cx="22" cy="41" rx="14" ry="12" transform="rotate(35 22 41)"/>
+  <ellipse cx="42" cy="41" rx="14" ry="12" transform="rotate(-35 42 41)"/>
+  <ellipse cx="32" cy="34" rx="13" ry="12" fill="#209be1" opacity=".78"/>
+  </g>
+  </svg>
+  </button>
+  <form class="composer" id="composer">
+  <input id="prompt" type="text" placeholder="Control computer" aria-label="Demande" autocomplete="off">
+  <button class="round" id="mic" type="button" aria-label="Simuler l’écoute" aria-pressed="false">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg>
+  </button>
+  <button class="round" type="submit" aria-label="Envoyer dans l’aperçu">↑</button>
+  </form>
+  <div class="status" id="status" role="status" aria-live="polite">Prêt · aperçu uniquement</div>
+</section>
+<script>
+const bloom = document.getElementById("bloom");
+const composer = document.getElementById("composer");
+const input = document.getElementById("prompt");
+const mic = document.getElementById("mic");
+const status = document.getElementById("status");
+bloom.addEventListener("click", () => { composer.hidden = !composer.hidden; bloom.setAttribute("aria-expanded", String(!composer.hidden)); if (!composer.hidden) input.focus(); });
+mic.addEventListener("click", () => { const listening = mic.getAttribute("aria-pressed") !== "true"; mic.setAttribute("aria-pressed", String(listening)); status.textContent = listening ? "Écoute simulée" : "En pause · aperçu uniquement"; });
+composer.addEventListener("submit", (event) => { event.preventDefault(); const value = input.value.trim(); if (!value) return; status.textContent = "Aperçu : " + value; input.value = ""; });
+</script>
+  </body>
+  </html>
+  
