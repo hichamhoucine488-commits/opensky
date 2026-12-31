@@ -79,6 +79,7 @@ function loadBar(options = {}) {
   };
   const sandbox = {
     document: {
+      body: element("body"),
       getElementById: get,
       querySelector: () => null,
       createElement: (tag) =>
@@ -240,11 +241,12 @@ test("long pages follow the available height even while already open", async () 
   // The renderer smoke test checks how CSS divides this space between the
   // command and each page, including Back before a resize callback.
   const room = () => get("bar").style["--room"];
-  assert.equal(room(), "1392px");
+  assert.equal(room(), "1344px");
+  // The flower keeps 48 of it, except on a short display, which has none.
   // A window can move before its next page opens, without a change event.
   screen.availHeight = 876;
   await ui("reset");
-  assert.equal(room(), "852px");
+  assert.equal(room(), "804px");
   get("settings").hidden = false;
   screen.availHeight = 320;
   screen.dispatchEvent(new Event("change"));
@@ -260,7 +262,7 @@ test("long pages follow the available height even while already open", async () 
   screen.availHeight = 1416;
   get("bar").classList.toggle("paged", true);
   screen.dispatchEvent(new Event("change"));
-  assert.equal(room(), "1392px");
+  assert.equal(room(), "1344px");
 });
 
 test("workflow review stays editable until the user submits or discards", async () => {
@@ -1645,22 +1647,22 @@ test("pointing at the bar shows Settings without moving the microphone", async (
   const { get, ui } = loadBar();
   const bar = get("bar");
   await ui("reset");
-  assert.equal(bar.style.width, "240px");
+  assert.equal(bar.style.width, "320px");
   assert.equal(bar.classList.contains("wide"), false);
   // The bar grows from its center, so any change in width would move the
   // microphone at its right edge away from the pointer.
   bar.onmouseenter();
   assert.equal(bar.classList.contains("wide"), true);
-  assert.equal(bar.style.width, "240px");
+  assert.equal(bar.style.width, "320px");
   bar.onmouseleave();
   assert.equal(bar.classList.contains("wide"), false);
-  assert.equal(bar.style.width, "240px");
+  assert.equal(bar.style.width, "320px");
   // The keyboard reveals it the same way.
   get("gear").onfocus();
   assert.equal(bar.classList.contains("wide"), true);
-  assert.equal(bar.style.width, "240px");
+  assert.equal(bar.style.width, "320px");
   get("gear").onblur();
-  // Typing still makes room for the words.
+  // There is room for the words already, so typing moves nothing either.
   get("prompt").value = "scroll down";
   get("prompt").oninput();
   assert.equal(bar.style.width, "320px");

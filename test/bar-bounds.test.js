@@ -2,6 +2,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
   compact,
+  flower,
+  shape,
   BarBounds,
   trim,
   onlyRoom,
@@ -13,7 +15,7 @@ const area = { x: -1440, y: 30, width: 1440, height: 850 };
 test("the bar is compact and Settings opens around the same center", () => {
   const bar = new BarBounds();
   const initial = bar.place(area, null);
-  assert.deepEqual(initial, { x: -840, y: 37, width: 240, height: 42 });
+  assert.deepEqual(initial, { x: -880, y: 37, width: 320, height: 90 });
   const settings = bar.place(area, initial, { width: 352, height: 622 });
   assert.deepEqual(settings, { x: -896, y: 37, width: 352, height: 622 });
   assert.deepEqual(bar.place(area, settings, compact), initial);
@@ -21,7 +23,7 @@ test("the bar is compact and Settings opens around the same center", () => {
 
 test("a reply or Settings near a display edge never loses the dragged position", () => {
   const bar = new BarBounds();
-  const dragged = { x: -240, y: 830, ...compact };
+  const dragged = { x: -330, y: 780, ...compact };
   const reply = bar.place(area, dragged, { width: 352, height: 211 });
   assert.deepEqual(reply, { x: -352, y: 669, width: 352, height: 211 });
   const settings = bar.place(area, reply, { width: 352, height: 622 });
@@ -35,7 +37,7 @@ test("dragging Settings to another screen updates the anchor", () => {
   const other = { x: 0, y: -900, width: 1600, height: 900 };
   const moved = { ...settings, x: 300, y: -777 };
   assert.deepEqual(bar.place(other, moved, compact), {
-    x: 356,
+    x: 316,
     y: -777,
     ...compact,
   });
@@ -64,7 +66,7 @@ test("display changes don't grow the bar when Windows rounds its bounds", () => 
   const bar = new BarBounds();
   const screen = { getDisplayMatching: () => primary };
   const initial = bar.place(primary.workArea, null);
-  // At 175% scaling Electron reports 241 by 44 for a 240 by 42 bar.
+  // At 175% scaling Electron reports 241 by 44 for a 240 by 42 window.
   const rounded = { ...initial, width: 241, height: 44 };
   assert.deepEqual(bar.fit(screen, rounded), initial);
   const dragged = { ...rounded, x: 320, y: 120 };
@@ -112,7 +114,7 @@ test("a disconnected display resets the bar to the primary only when fully offsc
     ...compact,
   });
   assert.deepEqual(bar.fit(screen, { x: -360, y: 400, ...compact }), {
-    x: 840,
+    x: 800,
     y: 7,
     ...compact,
   });
@@ -197,10 +199,10 @@ test("the bar opens on the display in use until somebody drags it", () => {
   const other = { x: 1440, y: 0, width: 1920, height: 1040 };
   const first = layout.place(main, null);
   assert.deepEqual(layout.open(other, first), {
-    x: 1440 + 960 - 120,
+    x: 1440 + 960 - 160,
     y: 7,
-    width: 240,
-    height: 42,
+    width: 320,
+    height: 90,
   });
   const back = layout.open(main, layout.last);
   assert.deepEqual(back, first);
@@ -230,7 +232,7 @@ test("the bar neither creeps nor counts as dragged when X11 rounds its place", (
   }
   assert.deepEqual(now, start);
   const there = bar.open(secondary.workArea, rounded(now));
-  assert.deepEqual(there, { x: -840, y: 37, ...compact });
+  assert.deepEqual(there, { x: -880, y: 37, ...compact });
 });
 
 // Measured on X11: the corner for up to 76 ms, in a quarter of the times on a
@@ -311,4 +313,24 @@ test("the bar keeps its height on a display with a smaller scale", () => {
     trim(bar, open, scaleFactor, resize);
     assert.equal(asked.length, sizes.length);
   }
+});
+
+test("clicks beside the flower reach the window behind it", () => {
+  const hit = (rects, x, y) =>
+    rects.some(
+      (r) => x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height,
+    );
+  const rects = shape(compact, flower.height);
+  const middle = compact.width / 2;
+  assert.equal(hit(rects, middle, 20), true);
+  for (const x of [0, middle - 30, middle + 30, compact.width - 1])
+    assert.equal(hit(rects, x, 20), false);
+  // The whole bar takes clicks, also after rounding.
+  for (const x of [0, middle, compact.width])
+    for (const y of [flower.height, compact.height])
+      assert.equal(hit(rects, x, y), true);
+  // Without a flower, on a short display, the bar fills the window.
+  assert.deepEqual(shape({ width: 320, height: 42 }, 0), [
+    { x: 0, y: 0, width: 321, height: 43 },
+  ]);
 });

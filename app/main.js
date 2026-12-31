@@ -127,7 +127,14 @@ const { Presence } = require("./presence");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
-const { compact, BarBounds, trim, watchDisplays } = require("./bar-bounds");
+const {
+  compact,
+  flower,
+  shape,
+  BarBounds,
+  trim,
+  watchDisplays,
+} = require("./bar-bounds");
 const {
   Redraw,
   Visibility,
@@ -1595,7 +1602,14 @@ setupHandler("testAccess", async (event) => {
   }
 });
 const layout = new BarBounds();
+// The room the bar's page keeps for the flower. macOS already lets clicks
+// through wherever a window is transparent.
+let barHead = flower.height;
+const shapeBar = () => {
+  if (!mac && layout.last) bar.setShape(shape(layout.last, barHead));
+};
 const trimBar = () => {
+  shapeBar();
   if (!windows || !layout.last) return;
   const { scaleFactor } = screen.getDisplayMatching(bar.getBounds());
   trim(bar, layout.last, scaleFactor, driver.resize);
@@ -3889,7 +3903,7 @@ const links = {
 handle("getKey", (id) => {
   if (Object.hasOwn(links, id)) return shell.openExternal(links[id]);
 });
-ipcMain.on("resize", (event, width, height) => {
+ipcMain.on("resize", (event, width, height, head) => {
   if (
     !bar ||
     bar.isDestroyed() ||
@@ -3898,7 +3912,9 @@ ipcMain.on("resize", (event, width, height) => {
     !Number.isFinite(height)
   )
     return;
+  barHead = head === 0 ? 0 : flower.height;
   position({ width, height });
+  shapeBar();
 });
 ipcMain.on("stop", (event, reason) => {
   if (setup?.trial)

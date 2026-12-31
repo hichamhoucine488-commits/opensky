@@ -1,5 +1,18 @@
 // The bar at rest. It only grows when there is something to show.
-const compact = { width: 240, height: 42 };
+// The flower takes the first 48 units, and the bar is below it.
+const flower = { width: 44, height: 48 };
+const lowest = 42;
+const compact = { width: 320, height: flower.height + lowest };
+
+// The parts of the window that something is drawn in. Without this, the empty
+// corners beside the flower would take clicks meant for the window behind them.
+function shape({ width, height }, head) {
+  // One unit more, because a scale such as 125% rounds.
+  const bar = { x: 0, y: head, width: width + 1, height: height - head + 1 };
+  if (!head) return [bar];
+  const x = Math.floor((width - flower.width) / 2) - 1;
+  return [{ x, y: 0, width: flower.width + 2, height: head }, bar];
+}
 
 // Keep the bar's top center as its anchor. A panel that grows near a
 // display edge may have to shift, but closing it should undo that shift.
@@ -55,7 +68,7 @@ class BarBounds {
     const within = (value, low, high) =>
       Math.min(high, Math.max(low, Math.ceil(value)));
     const width = within(size.width, 180, Math.min(area.width, 480));
-    const height = within(size.height, compact.height, area.height - 24);
+    const height = within(size.height, lowest, area.height - 24);
     if (!current) {
       this.center = area.x + area.width / 2;
       this.top = area.y + 7;
@@ -159,4 +172,12 @@ function watchDisplays(screen, mac) {
     return true;
   };
 }
-module.exports = { compact, BarBounds, trim, onlyRoom, watchDisplays };
+module.exports = {
+  compact,
+  flower,
+  shape,
+  BarBounds,
+  trim,
+  onlyRoom,
+  watchDisplays,
+};

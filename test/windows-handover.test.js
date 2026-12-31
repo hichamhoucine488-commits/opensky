@@ -2759,9 +2759,9 @@ test("hiding the bar gives the keyboard back to the window from before", async (
 
 test("the bar opens at once on the screen of the last window, not the one with the taskbar that was clicked", async (t) => {
   for (const [closed, left] of [
-    [[], 1380],
+    [[], 1340],
     // It closed meanwhile, so the pointer decides.
-    [["editor"], 380],
+    [["editor"], 340],
   ]) {
     const desk = automatic(t);
     Object.assign(desk.bar, { show() {}, focus() {} });

@@ -184,11 +184,11 @@ app.whenReady().then(() => {
 // bar. checkCompactBounds() compares the real size.
 const near = (side, size) =>
   `Math.abs(${side} - ${size}) <= (devicePixelRatio === 1 ? 0 : 1)`;
-const small = `${near("innerWidth", 240)} && ${near("innerHeight", 42)}`;
+const small = `${near("innerWidth", 320)} && ${near("innerHeight", 90)}`;
 function checkCompactBounds(bar) {
   const bounds = bar.getBounds();
   if (process.platform !== "win32") {
-    assert.deepEqual([bounds.width, bounds.height], [240, 42]);
+    assert.deepEqual([bounds.width, bounds.height], [320, 90]);
     return;
   }
 
@@ -203,7 +203,7 @@ function checkCompactBounds(bar) {
   const [left, top, right, bottom] = rect;
   assert.deepEqual(
     [right - left, bottom - top],
-    [Math.round(240 * scaleFactor), Math.round(42 * scaleFactor)],
+    [Math.round(320 * scaleFactor), Math.round(90 * scaleFactor)],
   );
 }
 
@@ -434,8 +434,8 @@ app
           return ["settings", "sheet"].map(id => getComputedStyle($(id)).maxHeight);
         })`),
         [
-          ["1350px", "1350px"],
-          ["810px", "810px"],
+          ["1302px", "1302px"],
+          ["762px", "762px"],
           ["254px", "254px"],
         ],
       );
@@ -1258,7 +1258,7 @@ app
     checkCompactBounds(bar);
     await run('finish({ kind: "reply", text: "مرحبا ".repeat(200) })');
     await check(
-      `innerHeight > 200 && innerHeight < 340 && ${near("innerWidth", 352)}`,
+      `innerHeight > 248 && innerHeight < 388 && ${near("innerWidth", 352)}`,
     );
     const reply = 'document.querySelector(".reply")';
     await check(
@@ -1312,7 +1312,7 @@ app
     );
     await until(() => !bar.isVisible(), "Esc to close the reply, then hide");
     secondLaunch([], false);
-    await check(`$("sheet").hidden && ${near("innerHeight", 42)}`);
+    await check(`$("sheet").hidden && ${near("innerHeight", 90)}`);
     await run('finish({ kind: "reply", text: "Over budget. ".repeat(200) })');
     await check(`${reply}.scrollHeight > ${reply}.clientHeight`);
     await run(`${reply}.scrollTop = ${reply}.scrollHeight`);
@@ -1352,7 +1352,7 @@ app
         };
         await run('sky.invoke("set", "voice", true)');
         await run('over = false; closeSheet(); show("idle")');
-        await check(`${near("innerWidth", 240)} && !$("go").hidden`);
+        await check(`${near("innerWidth", 320)} && !$("go").hidden`);
         // Check the actual hit target as Settings appears. The native window and
         // the microphone must both stay put, including with reduced motion.
         const micCenter = await run(`(() => {
@@ -1362,9 +1362,9 @@ app
         })()`);
         await check('$("gear").offsetWidth === 30');
         if (process.platform === "win32") checkCompactBounds(bar);
-        else assert.equal(bar.getBounds().width, 240);
+        else assert.equal(bar.getBounds().width, 320);
         await check(
-          `!$("go").hidden && $("go").contains(document.elementFromPoint(${micCenter}, 21))`,
+          `!$("go").hidden && $("go").contains(document.elementFromPoint(${micCenter}, 69))`,
         );
         // The bar can change while the button is down. That draws the icon
         // again, and Chromium drops a click whose first element is gone.
@@ -1379,7 +1379,7 @@ app
           bar.webContents.sendInputEvent({
             type,
             x: Math.round(micCenter),
-            y: 21,
+            y: 69,
             button: "left",
             clickCount: 1,
           });
@@ -1773,11 +1773,11 @@ app
     await check('voice && audioReady && mode === "listening"');
     // Listening is visible and Stop is always in reach.
     await check(
-      `${near("innerHeight", 42)} && !$("wave").hidden && !$("stop").hidden && $("stop").getBoundingClientRect().right <= innerWidth`,
+      `${near("innerHeight", 90)} && !$("wave").hidden && !$("stop").hidden && $("stop").getBoundingClientRect().right <= innerWidth`,
     );
     bar.webContents.send("ui", "partial", "where did I go over budget");
     await check(
-      '$("words").offsetWidth > 0 && innerWidth > 241 && $("stop").getBoundingClientRect().right <= innerWidth',
+      '$("words").offsetWidth > 0 && innerWidth > 191 && $("stop").getBoundingClientRect().right <= innerWidth',
     );
     const idle = "!voice && !stream && !context";
     await run('$("stop").click()');

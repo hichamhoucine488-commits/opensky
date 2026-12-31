@@ -37,14 +37,16 @@ video.muted = true;
 
 // The window is transparent, so it must never be larger than what is drawn.
 // Grow it before the bar grows and shrink it after, or the edges are cut off.
-let size = { width: 240, height: 42 },
+let size = { width: 320, height: 90 },
+  // The room the flower takes above the bar. See #bloom and bar-bounds.js.
+  head = 48,
   shrink;
 const measure = document.createElement("canvas").getContext("2d");
 function wantedWidth() {
   if (!$("sheet").hidden || !$("settings").hidden) return 352;
   // Pointing at the bar shows Settings in the field's room. Growing from the
   // center would move the microphone out from under the pointer.
-  if (mode === "idle" && (!hint || input.value)) return input.value ? 320 : 240;
+  if (mode === "idle" && (!hint || input.value)) return 320;
   if (mode === "listening" && !said) return 190;
   const style = getComputedStyle(input);
   measure.font = style.font || style.fontSize + " sans-serif";
@@ -57,10 +59,11 @@ function wantedWidth() {
     ),
   );
 }
-function resize(width, height) {
+function resize(width, panelHeight) {
+  const height = panelHeight + head;
   if (width === size.width && height === size.height) return;
   size = { width, height };
-  sky.send("resize", width, height);
+  sky.send("resize", width, height, head);
 }
 function fit() {
   setRoom();
@@ -68,7 +71,7 @@ function fit() {
   panel.style.width = width + "px";
   const height = panel.offsetHeight;
   if (!height) return;
-  resize(Math.max(width, size.width), Math.max(height, size.height));
+  resize(Math.max(width, size.width), Math.max(height, size.height - head));
   clearTimeout(shrink);
   shrink = setTimeout(() => resize(width, panel.offsetHeight || height), 430);
 }
@@ -76,7 +79,10 @@ new ResizeObserver(fit).observe(panel);
 // Moving to a shorter display can leave the panel itself unchanged. Fit
 // open pages on a screen change and read the work area when opening one.
 function setRoom() {
-  const room = Math.max(160, (screen.availHeight || 800) - 24);
+  const available = screen.availHeight || 800;
+  head = available < 480 ? 0 : 48;
+  document.body.classList.toggle("flat", !head);
+  const room = Math.max(160, available - 24 - head);
   panel.style.setProperty("--room", room + "px");
 }
 setRoom();
@@ -101,6 +107,8 @@ function refresh() {
     idle && (over || typed || !$("settings").hidden),
   );
   panel.classList.toggle("listening", mode === "listening");
+  $("bloom").classList.toggle("working", mode === "working");
+  if (mode !== "listening") $("bloom").style.setProperty("--level", 0);
   panel.classList.toggle("heard", mode === "listening" && !!said);
   // An input method such as Korean only works in a field that has the
   // keyboard. While typing is possible the field is there, only unseen.
@@ -566,7 +574,9 @@ async function startVoice(automatic, trialId) {
       audioReady = true;
       refresh();
     }
-    wave.set(loudness(data));
+    const level = loudness(data);
+    wave.set(level);
+    $("bloom").style.setProperty("--level", level);
     sky.send("audio", data);
   }
   await readBlocks(context, stream, {

@@ -25,14 +25,15 @@ Every component needs a hover, pressed, focused and disabled state, and works wi
 Opensky’s home. Everything in daily use grows out of it and returns to it.
 
 ```
-[ logo 28 ] 9 [ words or voice shape ] 9 [ state ] [ round button 30 ]
+            [ flower 44 ]
+[ words or voice shape ] 9 [ state ] [ round button 30 ]
 ```
 
 | Property | Value |
 | --- | --- |
-| Height | 42 |
-| Width | 240 idle or pointed at, 320 typing, otherwise fitted to its words, 400 at most |
-| Corner | `sheet` |
+| Height | 42, below a flower of 44 with 4 between them. A display under 480 high has no flower, and a logo of 28 in the bar |
+| Width | 320 idle, pointed at or typing, otherwise fitted to its words, 400 at most |
+| Corner | `bar` |
 | Fill | `surface-top` to `surface-bottom`, edge `line` |
 | Text | `label`, cut with … only as a last resort |
 | Place | Centered at the top of the work area, 7 below the menu bar. People can drag it, and it returns there |
@@ -52,7 +53,7 @@ Opensky’s home. Everything in daily use grows out of it and returns to it.
 
 **Accessibility.** The field is labelled “Ask Opensky”. State changes go to one polite live region.
 
-**In the app.** `app/bar.html`, `app/bar.js`, `app/bar-bounds.js`. Resize the window before growing and after shrinking, so nothing is cut off during the animation. Transparent areas must let clicks through.
+**In the app.** `app/bar.html`, `app/bar.js`, `app/bar-bounds.js`. Resize the window before growing and after shrinking, so nothing is cut off during the animation. Transparent areas must let clicks through, also beside the flower: `shape()` in `bar-bounds.js` does that on Windows and Linux.
 
 ## Sheet
 
@@ -180,7 +181,7 @@ One large card with the recommendation, 1.12 times as wide as the three beside i
 
 `.card` · see `access`, `local`
 
-Holds rows in setup. Corner `sheet`, 24 padding at the sides, translucent night blue over the sky. Never put a card in a card.
+Holds rows in setup. Corner `sheet`, 24 padding at the sides, translucent graphite over the sky. Never put a card in a card.
 
 ## Key or address field
 

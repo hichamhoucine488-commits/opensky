@@ -1,0 +1,11 @@
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+<defs><radialGradient id="petal" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#c9edff"/><stop offset=".45" stop-color="#67beef"/><stop offset="1" stop-color="#1683ca"/></radialGradient></defs>
+<g fill="url(#petal)" stroke="#c4e9ff" stroke-opacity=".65" stroke-width="1.2">
+<ellipse cx="32" cy="16" rx="14" ry="12"/>
+<ellipse cx="19" cy="25" rx="14" ry="12" transform="rotate(-35 19 25)"/>
+<ellipse cx="45" cy="25" rx="14" ry="12" transform="rotate(35 45 25)"/>
+<ellipse cx="22" cy="41" rx="14" ry="12" transform="rotate(35 22 41)"/>
+<ellipse cx="42" cy="41" rx="14" ry="12" transform="rotate(-35 42 41)"/>
+<ellipse cx="32" cy="34" rx="13" ry="12" fill="#209be1" opacity=".78"/>
+</g>
+</svg>

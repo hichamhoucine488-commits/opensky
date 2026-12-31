@@ -1,18 +1,60 @@
 /* The bar and the sheet that opens below it. See design/COMPONENTS.md. */
+/* The flower above the bar. Its height and margin are `head` in bar.js. */
+#bloom {
+  -webkit-app-region: drag;
+  --level: 0;
+  display: block;
+  height: 44px;
+  margin: 0 auto 4px;
+  transform: scale(calc(0.9 + var(--level) * 0.1));
+  transition: transform var(--motion-quick) var(--ease-out);
+  width: 44px;
+}
+#bloom.working {
+  animation: breathe calc(var(--motion-climb) * 1.5) ease-in-out infinite
+    alternate;
+}
+@keyframes breathe {
+  to {
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #bloom,
+  #bloom.working {
+    animation: none;
+    transform: none;
+  }
+}
+/* A short display has no room for it. The bar shows a small one instead. */
+.flat #bloom,
+body:not(.flat) #command img {
+  display: none;
+}
 #bar {
   --command-height: 42px;
-  border-radius: var(--radius-sheet);
+  border-radius: var(--radius-bar);
   margin: 0 auto;
   overflow: hidden;
   transition: width var(--motion-move) var(--ease-out);
-  width: 240px;
+  width: 320px;
 }
 #command {
   align-items: center;
   display: flex;
   gap: 9px;
   height: var(--command-height);
-  padding: 0 6px 0 7px;
+  padding: 0 6px 0 16px;
+}
+.flat #command {
+  padding-left: 7px;
+}
+/* Quiet until it listens, like the other round buttons. */
+#command .rnd.mic {
+  background: var(--color-fill);
+}
+#command .rnd.mic:hover {
+  background: var(--color-fill-hover);
 }
 #command img {
   -webkit-app-region: drag;
