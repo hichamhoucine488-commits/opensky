@@ -4,6 +4,7 @@ const {
   validate,
   modelTool,
   modelSteps,
+  InvalidPlan,
   InvalidCloseup,
 } = require("./commands");
 
@@ -11,6 +12,8 @@ const zoomInstructions =
   ' If a small target is unclear, inspect it first. Use zoom alone in steps, for example [{"action":"zoom","x":400,"y":300,"w":200,"h":150,"effect":"none"}]. Give the top left and size as whole numbers on the 0–1000 full screen. Keep w and h between 10 and 500 and the rectangle inside the screen. This only reads the screen. At most three close-ups per request.';
 const detailPrompt =
   "Close-up only. Use 0 to 1000 across this image, starting at its top left. Ignore earlier coordinates. Answer, give ONE action at a point in this image, or wait to return to the full screen. Never guess.";
+const firstPrompt =
+  "Only the first close-up was taken. Send one zoom at a time. ";
 const fullPrompt = "Full screen again. Use full-screen coordinates.";
 const outdatedPrompt =
   "That part of the screen changed in the meantime, so there is no close-up. This is the full screen now. Decide again from it without the same close-up. Use full-screen coordinates.";
@@ -19,10 +22,14 @@ const wrongCloseup = {
     "A zoom comes alone in steps, with effect none and whole numbers for x, y, w and h. Keep w and h between 10 and 500, and x + w and y + h at most 1000. To enlarge something in the app itself, use the app's own button or shortcut.",
   nested:
     "This already is a close-up. Act at one point in it, or wait to return to the full screen.",
+  step: "This is a close-up. Send one move, click, double_click, right_click, label, box or line at a point in it, or one wait to return to the full screen. Anything else needs the full screen.",
   used: "There are no close-ups left for this request. Decide from the full screen.",
 };
-const desktopTool = (client) =>
-  modelTool(client, typeof client.zoom === "function" ? zoomInstructions : "");
+const desktopTool = (client, closeups = true) =>
+  modelTool(
+    client,
+    closeups && typeof client.zoom === "function" ? zoomInstructions : "",
+  );
 
 function validRegion(region) {
   const { x, y, w, h } = region ?? {};
@@ -91,7 +98,7 @@ function translate(step, crop, bounds) {
       step.action,
     )
   )
-    throw Error("Unsupported action");
+    throw new InvalidCloseup(wrongCloseup.step);
   if (![step.x, step.y].every(Number.isFinite)) throw Error("Invalid position");
   const point = {
     ...step,
@@ -110,16 +117,44 @@ function translate(step, crop, bounds) {
   return point;
 }
 
+// In a picture of the whole screen, a small model finds the right window but often
+// the button next to the one it wants. This is the part around that point. On a big
+// screen, which shrinks to fit into the picture, it's in full size again.
+const longest = 1440,
+  part = { w: 360, h: 270 };
+function around({ width, height }, { x, y }) {
+  const shrunk = Math.max(1, Math.max(width, height) / longest);
+  const span = (at, size, length) => {
+    const long = Math.min(
+      500,
+      // Not more than fits into a close-up at its full size.
+      Math.round((Math.min(size * shrunk, longest) * 1000) / length),
+    );
+    return [
+      Math.round(Math.min(1000 - long, Math.max(0, at - long / 2))),
+      long,
+    ];
+  };
+  const [left, w] = span(x, part.w, width);
+  const [top, h] = span(y, part.h, height);
+  return { x: left, y: top, w, h };
+}
+
 class View {
   #client;
   #source;
   #run;
   #bounds;
   #last;
+  #several;
+  #leaving;
+  #own;
 
   constructor(client) {
     this.#client = client;
     this.count = 0;
+    // Whether this request goes on without close-ups.
+    this.left = false;
   }
 
   async read(current, box) {
@@ -169,25 +204,45 @@ class View {
     if (typeof this.#run !== "function")
       throw Error("Paused · The target changed. Ask again.");
     if (!box && client.zoom) this.#source = frame;
+    // It never hears about a part that Opensky chose itself.
+    const own = this.#own;
+    this.#own = own && !!box;
+    const whole = [
+      this.region && !own && fullPrompt,
+      this.#leaving && wrongCloseup.used,
+    ].filter(Boolean);
+    // Said once. Later pictures show what the AI did.
+    this.#leaving = false;
     const prompt = box
-      ? detailPrompt
-      : outdated
+      ? (this.#several ? firstPrompt : "") + detailPrompt
+      : outdated && !own
         ? outdatedPrompt
-        : this.region
-          ? fullPrompt
-          : "";
+        : whole.join(" ");
     this.region = region;
     // Full-screen control hints belong only with full-screen pictures.
     return { image, prompt, hint: box ? "" : hint };
+  }
+
+  // Enlarges a part that Opensky chose itself. It doesn't use up the close-ups
+  // that the AI can ask for.
+  aim(box) {
+    this.#own = !this.region && !!this.#source && !!box && validRegion(box);
+    return this.#own ? box : undefined;
+  }
+
+  get canZoom() {
+    return !this.region && !this.left && this.count < 3;
   }
 
   resolve(batch) {
     if (Array.isArray(batch) && batch.some((s) => s?.action === "zoom")) {
       const step = batch[0];
       if (this.region) throw new InvalidCloseup(wrongCloseup.nested);
-      if (this.count >= 3) throw new InvalidCloseup(wrongCloseup.used);
+      if (!this.canZoom) throw new InvalidCloseup(wrongCloseup.used);
+      // It only reads the screen, so the first of several can go ahead.
+      this.#several = batch.length > 1;
       if (
-        batch.length !== 1 ||
+        batch.some((s) => s?.action !== "zoom") ||
         !this.#source ||
         step.effect !== "none" ||
         Object.keys(step).some(
@@ -206,10 +261,21 @@ class View {
       this.region ? null : this.#run,
     );
     if (!this.region) return { steps: checked };
-    if (checked.length !== 1) throw Error("Unsupported action");
+    if (checked.length !== 1) throw new InvalidCloseup(wrongCloseup.step);
     return {
       steps: validate([translate(checked[0], this.region, this.#bounds)]),
     };
+  }
+
+  // A small model can make the same mistake with a close-up again after it was told.
+  // Nothing ran, so instead of ending there, the request goes on with the whole
+  // screen and without close-ups.
+  leave(error) {
+    const closeup =
+      error instanceof InvalidCloseup ||
+      (this.region && error instanceof InvalidPlan);
+    if (this.left || !closeup) return false;
+    return (this.left = this.#leaving = true);
   }
 
   forComparison(steps) {
@@ -232,4 +298,4 @@ class View {
   }
 }
 
-module.exports = { View, desktopTool, validRegion, zoomInstructions };
+module.exports = { View, around, desktopTool, validRegion, zoomInstructions };
